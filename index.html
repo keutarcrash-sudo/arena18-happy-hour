@@ -83,21 +83,6 @@
     15%  { opacity:1; }
     100% { opacity:0; }
   }
-  #fx-gyro {
-    position:absolute; inset:0; z-index:7; pointer-events:none; opacity:0;
-    background: conic-gradient(from 0deg,
-      transparent 0deg, rgba(227,46,46,.5) 20deg, transparent 55deg,
-      transparent 165deg, rgba(12,192,223,.45) 185deg, transparent 220deg,
-      transparent 345deg, transparent 360deg);
-    mix-blend-mode:screen;
-  }
-  #fx-gyro.go { animation: fxGyroSweep var(--fx-dur,2.2s) linear; }
-  @keyframes fxGyroSweep {
-    0%   { opacity:0; transform:rotate(0deg); }
-    8%   { opacity:1; }
-    92%  { opacity:1; }
-    100% { opacity:0; transform:rotate(var(--fx-gyro-turns,1080deg)); }
-  }
   .screen.fx-shake { animation: fxShakeAnim var(--fx-shake-dur,.5s) ease-in-out; }
   @keyframes fxShakeAnim {
     0%, 100% { transform:translate(0,0); }
@@ -122,6 +107,51 @@
     0%   { opacity:0; }
     35%  { opacity:.55; }
     100% { opacity:0; }
+  }
+  #fx-beer {
+    position:absolute; right:3%; bottom:4%; z-index:8; pointer-events:none;
+    width:clamp(90px,9vw,150px); height:clamp(130px,13vw,220px);
+    opacity:0;
+  }
+  #fx-beer.go { animation: beerFade var(--fx-dur,2.6s) ease-in-out forwards; }
+  @keyframes beerFade {
+    0%   { opacity:0; }
+    8%   { opacity:1; }
+    88%  { opacity:1; }
+    100% { opacity:0; }
+  }
+  .beer-glass {
+    position:absolute; inset:0;
+    border:3px solid rgba(255,255,255,.55); border-top:none;
+    border-radius:0 0 14px 14px;
+    clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
+    overflow:hidden;
+    background:rgba(255,255,255,.04);
+    box-shadow: inset 0 0 14px rgba(255,255,255,.08);
+  }
+  .beer-liquid {
+    position:absolute; left:0; right:0; bottom:0; height:0%;
+    background: linear-gradient(180deg, #F0C866 0%, #D4942A 100%);
+  }
+  .beer-liquid.go { animation: beerFill var(--fx-dur,2.6s) ease-out forwards; }
+  @keyframes beerFill {
+    0%   { height:0%; }
+    75%  { height:var(--beer-level,75%); }
+    100% { height:var(--beer-level,75%); }
+  }
+  .beer-foam {
+    position:absolute; left:0; right:0; bottom:var(--beer-level,75%); height:0; opacity:0;
+    background:
+      radial-gradient(circle, #fff 60%, transparent 62%) 0 0/10px 10px,
+      radial-gradient(circle, #fff 60%, transparent 62%) 5px 4px/8px 8px,
+      #fdfdfa;
+    border-radius:6px 6px 2px 2px;
+  }
+  .beer-foam.go { animation: beerFoam var(--fx-dur,2.6s) ease-out forwards; }
+  @keyframes beerFoam {
+    0%, 70% { height:0; opacity:0; }
+    85%     { height:16px; opacity:1; }
+    100%    { height:14px; opacity:1; }
   }
   #fx-fireworks { position:absolute; inset:0; z-index:25; pointer-events:none; overflow:hidden; }
   .fw-particle {
@@ -264,8 +294,13 @@
   <div class="line-top"></div>
   <div class="scanlines"></div>
   <div class="bubbles" id="bubbles"></div>
-  <div id="fx-gyro"></div>
   <div id="fx-colorcycle"></div>
+  <div id="fx-beer">
+    <div class="beer-glass">
+      <div class="beer-liquid"></div>
+      <div class="beer-foam"></div>
+    </div>
+  </div>
 
   <div class="content" id="s-on" style="display:none;">
     <div class="live-badge">Happy Hour en cours</div>
@@ -348,7 +383,6 @@
 
   /* ---------- Effets visuels ---------- */
   const fxFlashEl = document.getElementById('fx-flash');
-  const fxGyroEl  = document.getElementById('fx-gyro');
   const fxFireEl  = document.getElementById('fx-fireworks');
   const screenEl  = document.querySelector('.screen');
   const cdEl      = document.querySelector('.cd');
@@ -365,12 +399,6 @@
     restartAnim(fxFlashEl, 'go');
   }
 
-  function gyroFx(turns, dur) {
-    fxGyroEl.style.setProperty('--fx-gyro-turns', (turns * 360) + 'deg');
-    fxGyroEl.style.setProperty('--fx-dur', dur + 's');
-    restartAnim(fxGyroEl, 'go');
-  }
-
   function shakeFx(amp, dur) {
     screenEl.style.setProperty('--fx-shake-amp', (amp * 6) + 'px');
     screenEl.style.setProperty('--fx-shake-dur', dur + 's');
@@ -381,6 +409,17 @@
     cdEl.style.setProperty('--pulse-scale', scale);
     cdEl.style.setProperty('--fx-dur', dur + 's');
     restartAnim(cdEl, 'fx-pulse');
+  }
+
+  const fxBeerEl    = document.getElementById('fx-beer');
+  const beerLiquidEl = fxBeerEl.querySelector('.beer-liquid');
+  const beerFoamEl   = fxBeerEl.querySelector('.beer-foam');
+  function beerFx(level, dur) {
+    fxBeerEl.style.setProperty('--beer-level', level + '%');
+    [fxBeerEl, beerLiquidEl, beerFoamEl].forEach(el => el.style.setProperty('--fx-dur', dur + 's'));
+    restartAnim(fxBeerEl, 'go');
+    restartAnim(beerLiquidEl, 'go');
+    restartAnim(beerFoamEl, 'go');
   }
 
   const fxColorEl = document.getElementById('fx-colorcycle');
@@ -431,11 +470,12 @@
     playSound(sndBip, { volume: sndVol, rate: sndRate });
   }
 
-  function fxGyroAlert(turns, durSec, shakeAmp, sndVol, sndRateBase, ccLoops) {
-    gyroFx(turns, durSec);
+  function fxBeerAlert(level, durSec, shakeAmp, sndVol, sndRateBase, ccLoops, beats) {
+    beerFx(level, durSec);
     shakeFx(shakeAmp, Math.min(durSec, .6));
+    pulseFx(1.15 + shakeAmp * 0.05, .5);
     colorCycle(.16, ccLoops);
-    scheduleBeats(turns, durSec * 1000, (i) => playSound(sndAlert, { volume: sndVol, rate: sndRateBase + i * 0.03 }));
+    scheduleBeats(beats, durSec * 1000, (i) => playSound(sndAlert, { volume: sndVol, rate: sndRateBase + i * 0.03 }));
   }
 
   const MILESTONES = [
@@ -447,9 +487,9 @@
         colorCycle(.16, 1);
         setTimeout(() => playSound(sndAlert, { volume: .7, rate: 1 }), 250);
       } },
-    { rem: 1800,  fire: () => fxGyroAlert(3, 2.4, 1.3, .70, 1,    1) },
-    { rem: 900,   fire: () => fxGyroAlert(4, 2.0, 1.5, .85, 1.08, 2) },
-    { rem: 300,   fire: () => fxGyroAlert(5, 1.7, 1.7, 1.0, 1.16, 2) },
+    { rem: 1800,  fire: () => fxBeerAlert(70, 2.6, 1.3, .70, 1,    1, 3) },
+    { rem: 900,   fire: () => fxBeerAlert(88, 2.3, 1.5, .85, 1.08, 2, 4) },
+    { rem: 300,   fire: () => fxBeerAlert(97, 2.0, 1.7, 1.0, 1.16, 2, 5) },
   ];
 
   let firedSet = new Set();
@@ -542,9 +582,9 @@
       ['Début (3h)',        () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .45, 1)],
       ['2h restantes',      () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .60, 1.05)],
       ['1h (dernière h.)',  () => { fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .55, 1); shakeFx(1, .4); colorCycle(.16, 1); setTimeout(() => playSound(sndAlert, { volume: .7, rate: 1 }), 250); }],
-      ['30 min restantes',  () => fxGyroAlert(3, 2.4, 1.3, .70, 1,    1)],
-      ['15 min restantes',  () => fxGyroAlert(4, 2.0, 1.5, .85, 1.08, 2)],
-      ['5 min restantes',   () => fxGyroAlert(5, 1.7, 1.7, 1.0, 1.16, 2)],
+      ['30 min restantes',  () => fxBeerAlert(70, 2.6, 1.3, .70, 1,    1, 3)],
+      ['15 min restantes',  () => fxBeerAlert(88, 2.3, 1.5, .85, 1.08, 2, 4)],
+      ['5 min restantes',   () => fxBeerAlert(97, 2.0, 1.7, 1.0, 1.16, 2, 5)],
       ['Compte à rebours 10s → 0', () => {
           for (let r = 10; r >= 1; r--) { setTimeout(() => finalSecondFx(r), (10 - r) * 500); }
           setTimeout(() => finalZeroFx(), 10 * 500);
