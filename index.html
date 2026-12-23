@@ -195,6 +195,18 @@
     padding:clamp(8px,1.1vw,16px) clamp(12px,1.8vw,26px);
     display:flex; flex-direction:column; align-items:center; gap:2px;
     position:relative; overflow:hidden; min-width:clamp(78px,9vw,120px);
+    transition: box-shadow .5s ease, border-color .5s ease;
+  }
+  .tarif.highlight {
+    z-index:4;
+    border-color: var(--or-light);
+    box-shadow: 0 0 26px rgba(244,209,74,.6), 0 0 3px rgba(244,209,74,.9);
+    -webkit-box-reflect: below 6px linear-gradient(to bottom, transparent 55%, rgba(255,255,255,.22));
+    animation: tarifFloat 2.6s ease-in-out infinite;
+  }
+  @keyframes tarifFloat {
+    0%, 100% { transform: translateY(0) scale(1.1); }
+    50%      { transform: translateY(-9px) scale(1.1); }
   }
   .tarif::after {
     content:''; position:absolute; top:0; left:0; right:0; height:2px;
@@ -514,6 +526,18 @@
 
   tick();
   setInterval(tick, 1000);
+
+  /* ---------- Mise en avant tournante des tarifs (un encadré à la fois, 10s chacun) ---------- */
+  const tarifEls = Array.from(document.querySelectorAll('.tarif'));
+  let tarifIdx = 0;
+  function cycleTarifHighlight() {
+    tarifEls.forEach((el, i) => el.classList.toggle('highlight', i === tarifIdx));
+    tarifIdx = (tarifIdx + 1) % tarifEls.length;
+  }
+  if (tarifEls.length) {
+    cycleTarifHighlight();
+    setInterval(cycleTarifHighlight, 10000);
+  }
 
   /* ---------- Panneau de démo (jamais actif sur la vraie TV : seulement avec ?demo=1 dans l'URL) ---------- */
   if (demoMode) {
