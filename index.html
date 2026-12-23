@@ -311,6 +311,7 @@
   const sndBip   = new Audio('audio/bip.wav');
   const sndAlert = new Audio('audio/alert.wav');
   const sndFinal = new Audio('audio/final.wav');
+  const sndChord = new Audio('audio/chord.wav');
 
   function playSound(audio, opts) {
     opts = opts || {};
@@ -413,7 +414,8 @@
     shakeFx(shakeAmp, .5);
     pulseFx(pulseScale, .5);
     colorCycle(.16, ccLoops);
-    scheduleBeats(beats, 2000, (i) => playSound(sndAlert, { volume: sndVol, rate: sndRateBase + i * 0.03 }));
+    // Même accord que la finale (sndChord), rejoué en volée : même "base" sonore, en plus insistant.
+    scheduleBeats(beats, 2200, (i) => playSound(sndChord, { volume: sndVol, rate: sndRateBase + i * 0.04 }));
   }
 
   const MILESTONES = [
