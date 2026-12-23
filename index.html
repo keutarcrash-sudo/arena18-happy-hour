@@ -318,7 +318,7 @@
     wrap.appendChild(b);
   }
 
-  const demoMode = new URLSearchParams(location.search).has('demo');
+  const demoMode = new URLSearchParams(location.search).has('demo') || location.hash.includes('demo');
   const START = 18, END = 21, TOTAL = (END - START) * 3600;
   const pad = n => String(Math.floor(n)).padStart(2, '0');
   const sOn  = document.getElementById('s-on');
