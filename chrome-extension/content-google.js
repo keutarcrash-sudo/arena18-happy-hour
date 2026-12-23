@@ -23,13 +23,15 @@
     const candidates = el.querySelectorAll('[aria-label*="toile"], [aria-label*="star"]');
     for (const c of candidates) {
       const label = c.getAttribute('aria-label') || '';
-      const m = label.match(/([0-5])([.,]\d)?\s*(toile|star)/i);
+      // Le sélecteur ci-dessus a déjà vérifié la présence de "toile"/"star" ;
+      // ici on extrait juste le chiffre (ex. "5 étoiles", "Rated 5 out of 5 stars").
+      const m = label.match(/([0-5])([.,]\d)?/);
       if (m) return parseFloat(m[1] + (m[2] ? m[2].replace(',', '.') : ''));
     }
     return null;
   }
 
-  async function scan() {
+  async function scan(alertOnNew) {
     const seen = await getSeen();
     let changed = false;
     document.querySelectorAll('[data-review-id]').forEach((node) => {
@@ -37,6 +39,7 @@
       if (!id || seen.has(id)) return;
       seen.add(id);
       changed = true;
+      if (!alertOnNew) return; // passe de démarrage : on mémorise sans alerter
       const rating = extractRating(node);
       if (rating !== null && rating >= 5) {
         chrome.runtime.sendMessage({ type: 'DETECTED', kind: 'review', dedupeId: id, seconds: 600 });
@@ -47,11 +50,14 @@
 
   function scheduleScan() {
     if (scanTimer) return;
-    scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 500);
+    scanTimer = setTimeout(() => { scanTimer = null; scan(true); }, 500);
   }
 
-  // Marque tout ce qui est déjà affiché comme "déjà vu" au chargement, pour ne
-  // réagir qu'aux NOUVEAUX avis qui apparaissent pendant la surveillance.
-  scan();
-  new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+  // Marque tout ce qui est déjà affiché comme "déjà vu" au chargement (sans
+  // alerter), puis ne réagit qu'aux NOUVEAUX avis qui apparaissent ensuite —
+  // sinon, à chaque installation, tous les vieux avis 5★ déjà sur la page
+  // déclencheraient une alerte d'un coup.
+  scan(false).then(() => {
+    new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+  });
 })();

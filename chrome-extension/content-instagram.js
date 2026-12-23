@@ -28,7 +28,7 @@
     return h.toString(36);
   }
 
-  async function scan() {
+  async function scan(alertOnNew) {
     const seen = await getSeen();
     let changed = false;
     const nodes = document.querySelectorAll('a, div[role="button"], div[role="menuitem"]');
@@ -40,6 +40,7 @@
       if (seen.has(id)) return;
       seen.add(id);
       changed = true;
+      if (!alertOnNew) return; // passe de démarrage : on mémorise sans alerter
       chrome.runtime.sendMessage({ type: 'DETECTED', kind: 'story', dedupeId: id, seconds: 900 });
     });
     if (changed) saveSeen(seen);
@@ -47,9 +48,14 @@
 
   function scheduleScan() {
     if (scanTimer) return;
-    scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 500);
+    scanTimer = setTimeout(() => { scanTimer = null; scan(true); }, 500);
   }
 
-  scan();
-  new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+  // Marque tout ce qui est déjà affiché comme "déjà vu" au chargement (sans
+  // alerter), puis ne réagit qu'aux NOUVELLES mentions qui apparaissent
+  // ensuite — sinon, à chaque installation, toutes les anciennes
+  // notifications déjà présentes déclencheraient une alerte d'un coup.
+  scan(false).then(() => {
+    new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+  });
 })();

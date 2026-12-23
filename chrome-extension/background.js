@@ -25,7 +25,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.notifications.create(notifId, {
       type: 'basic',
       iconUrl: 'icon128.png',
-      title: '🎉 Nouvelle ' + labelFor(msg.kind) + ' détectée !',
+      title: '🎉 Détecté : ' + labelFor(msg.kind) + ' !',
       message: 'Confirmer pour ajouter ' + Math.round(msg.seconds / 60) + ' min au happy hour ?',
       buttons: [{ title: 'Confirmer +' + Math.round(msg.seconds / 60) + ' min' }, { title: 'Ignorer' }],
       requireInteraction: true,
