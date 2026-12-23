@@ -200,14 +200,34 @@
   .tarif.highlight {
     z-index:4;
     border-color: var(--or-light);
-    box-shadow: 0 0 26px rgba(244,209,74,.6), 0 0 3px rgba(244,209,74,.9);
-    -webkit-box-reflect: below 6px linear-gradient(to bottom, transparent 55%, rgba(255,255,255,.22));
-    animation: tarifFloat 2.6s ease-in-out infinite;
+    box-shadow: 0 0 20px rgba(244,209,74,.5), 0 0 2px rgba(244,209,74,.8);
   }
-  @keyframes tarifFloat {
-    0%, 100% { transform: translateY(0) scale(1.35); }
-    50%      { transform: translateY(-12px) scale(1.35); }
+  #tarif-spotlight {
+    position:fixed; top:50%; left:50%; z-index:50; pointer-events:none;
+    transform: translate(-50%,-50%) scale(.3);
+    opacity:0;
+    transition: opacity .5s ease, transform .5s ease;
   }
+  #tarif-spotlight.show { opacity:1; transform: translate(-50%,-50%) scale(1); }
+  .spotlight-inner {
+    background:rgba(0,0,0,.78); backdrop-filter:blur(10px);
+    border:3px solid var(--or-light); border-radius:22px;
+    padding: clamp(28px,3.6vw,54px) clamp(46px,7vw,100px);
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    box-shadow: 0 0 110px rgba(244,209,74,.65), 0 0 18px rgba(244,209,74,.9);
+    -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 55%, rgba(255,255,255,.22));
+    animation: spotlightBreathe 2.2s ease-in-out infinite;
+  }
+  @keyframes spotlightBreathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.09); }
+  }
+  .spotlight-inner .tarif-name {
+    font-size:clamp(20px,3vw,40px); font-weight:700; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--blanc); white-space:nowrap;
+  }
+  .spotlight-inner .tarif-price { font-size:clamp(48px,10vw,150px); font-weight:900; color:var(--or-light); line-height:1.05; }
+  .spotlight-inner .tarif-sub { font-size:clamp(12px,1.5vw,24px); color:var(--gris-mid); letter-spacing:.08em; text-transform:uppercase; }
   .tarif::after {
     content:''; position:absolute; top:0; left:0; right:0; height:2px;
     background:linear-gradient(90deg, transparent, var(--cyan), transparent); opacity:.6;
@@ -283,6 +303,11 @@
       <div class="tarif"><div class="tarif-name">Le Ros&eacute; Corse</div><div class="tarif-price">3&euro;</div><div class="tarif-sub">Le verre de 12cl</div></div>
       <div class="tarif"><div class="tarif-name">Le Soft</div><div class="tarif-price">2&euro;</div><div class="tarif-sub">33cl</div></div>
     </div>
+    <div id="tarif-spotlight"><div class="spotlight-inner">
+      <div class="tarif-name"></div>
+      <div class="tarif-price"></div>
+      <div class="tarif-sub"></div>
+    </div></div>
     <div class="logo">
       <div class="logo-img" role="img" aria-label="Arena18"></div>
       <div class="logo-tagline">Vous de jouer</div>
@@ -527,11 +552,23 @@
   tick();
   setInterval(tick, 1000);
 
-  /* ---------- Mise en avant tournante des tarifs (un encadré à la fois, 10s chacun) ---------- */
+  /* ---------- Mise en avant tournante des tarifs (un produit à la fois, 10s chacun) ---------- */
   const tarifEls = Array.from(document.querySelectorAll('.tarif'));
+  const spotlightEl = document.getElementById('tarif-spotlight');
+  const spotlightName  = spotlightEl.querySelector('.tarif-name');
+  const spotlightPrice = spotlightEl.querySelector('.tarif-price');
+  const spotlightSub   = spotlightEl.querySelector('.tarif-sub');
   let tarifIdx = 0;
   function cycleTarifHighlight() {
-    tarifEls.forEach((el, i) => el.classList.toggle('highlight', i === tarifIdx));
+    const el = tarifEls[tarifIdx];
+    tarifEls.forEach((e, i) => e.classList.toggle('highlight', i === tarifIdx));
+    spotlightEl.classList.remove('show');
+    setTimeout(() => {
+      spotlightName.textContent  = el.querySelector('.tarif-name').textContent;
+      spotlightPrice.textContent = el.querySelector('.tarif-price').textContent;
+      spotlightSub.textContent   = el.querySelector('.tarif-sub').textContent;
+      spotlightEl.classList.add('show');
+    }, 350);
     tarifIdx = (tarifIdx + 1) % tarifEls.length;
   }
   if (tarifEls.length) {
