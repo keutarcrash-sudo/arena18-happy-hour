@@ -70,6 +70,69 @@
     92%  { opacity:.2; }
     100% { bottom:110%; opacity:0; transform:scale(1.1) translateX(12px); }
   }
+
+  /* --- Effets du compte à rebours (pulse / flash / tremblement / gyrophare / feu d'artifice) --- */
+  #fx-flash {
+    position:absolute; inset:0; z-index:30; pointer-events:none;
+    background: radial-gradient(circle, var(--fx-color, rgba(240,200,102,.9)) 0%, rgba(240,200,102,0) 70%);
+    opacity:0; mix-blend-mode:screen;
+  }
+  #fx-flash.go { animation: fxFlashAnim var(--fx-dur,.5s) ease-out; }
+  @keyframes fxFlashAnim {
+    0%   { opacity:0; }
+    15%  { opacity:1; }
+    100% { opacity:0; }
+  }
+  #fx-gyro {
+    position:absolute; inset:0; z-index:7; pointer-events:none; opacity:0;
+    background: conic-gradient(from 0deg,
+      transparent 0deg, rgba(227,46,46,.5) 20deg, transparent 55deg,
+      transparent 165deg, rgba(12,192,223,.45) 185deg, transparent 220deg,
+      transparent 345deg, transparent 360deg);
+    mix-blend-mode:screen;
+  }
+  #fx-gyro.go { animation: fxGyroSweep var(--fx-dur,2.2s) linear; }
+  @keyframes fxGyroSweep {
+    0%   { opacity:0; transform:rotate(0deg); }
+    8%   { opacity:1; }
+    92%  { opacity:1; }
+    100% { opacity:0; transform:rotate(var(--fx-gyro-turns,1080deg)); }
+  }
+  .screen.fx-shake { animation: fxShakeAnim var(--fx-shake-dur,.5s) ease-in-out; }
+  @keyframes fxShakeAnim {
+    0%, 100% { transform:translate(0,0); }
+    20% { transform:translate(calc(-1 * var(--fx-shake-amp,6px)), 2px); }
+    40% { transform:translate(var(--fx-shake-amp,6px), -2px); }
+    60% { transform:translate(calc(-0.6 * var(--fx-shake-amp,6px)), 1px); }
+    80% { transform:translate(calc(0.6 * var(--fx-shake-amp,6px)), -1px); }
+  }
+  .cd.fx-pulse { animation: cdPulseAnim var(--fx-dur,.5s) ease-out; }
+  @keyframes cdPulseAnim {
+    0%   { transform:scale(1); }
+    30%  { transform:scale(var(--pulse-scale,1.15)); }
+    100% { transform:scale(1); }
+  }
+  #fx-colorcycle {
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    mix-blend-mode:color-dodge; opacity:0;
+    background:var(--cc-color, #2d6cff);
+  }
+  #fx-colorcycle.go { animation: fxColorPulse var(--fx-dur,.18s) ease-out; }
+  @keyframes fxColorPulse {
+    0%   { opacity:0; }
+    35%  { opacity:.55; }
+    100% { opacity:0; }
+  }
+  #fx-fireworks { position:absolute; inset:0; z-index:25; pointer-events:none; overflow:hidden; }
+  .fw-particle {
+    position:absolute; width:7px; height:7px; border-radius:50%;
+    animation: fwBurst .75s ease-out forwards;
+  }
+  @keyframes fwBurst {
+    0%   { transform:translate(0,0) scale(1); opacity:1; }
+    100% { transform:translate(var(--fw-x), var(--fw-y)) scale(.2); opacity:0; }
+  }
+
   .content {
     position:relative; z-index:10;
     display:flex; flex-direction:column; align-items:center;
@@ -201,6 +264,8 @@
   <div class="line-top"></div>
   <div class="scanlines"></div>
   <div class="bubbles" id="bubbles"></div>
+  <div id="fx-gyro"></div>
+  <div id="fx-colorcycle"></div>
 
   <div class="content" id="s-on" style="display:none;">
     <div class="live-badge">Happy Hour en cours</div>
@@ -231,13 +296,15 @@
 
   <div id="s-off">
     <div class="off-title">Happy Hour</div>
-    <div class="off-info">Tous les jeudis <span>18h &rarr; 20h</span></div>
+    <div class="off-info">Tous les jeudis <span>18h &rarr; 21h</span></div>
     <div class="logo" style="margin-top:28px;">
       <div class="logo-img" role="img" aria-label="Arena18"></div>
       <div class="logo-tagline">Vous de jouer</div>
     </div>
   </div>
 
+  <div id="fx-flash"></div>
+  <div id="fx-fireworks"></div>
   <div id="clock">--:--:--</div>
 </div>
 
@@ -251,19 +318,187 @@
     wrap.appendChild(b);
   }
 
-  const START = 18, END = 20, TOTAL = (END - START) * 3600;
+  const START = 18, END = 21, TOTAL = (END - START) * 3600;
   const pad = n => String(Math.floor(n)).padStart(2, '0');
   const sOn  = document.getElementById('s-on');
   const sOff = document.getElementById('s-off');
+
+  /* ---------- Sons (fail-silent si le navigateur bloque la lecture auto) ---------- */
+  const sndBip   = new Audio('audio/bip.mp3');
+  const sndAlert = new Audio('audio/alert.mp3');
+  const sndFinal = new Audio('audio/final.mp3');
+
+  function playSound(audio, opts) {
+    opts = opts || {};
+    try {
+      const a = audio.cloneNode();
+      a.volume = Math.min(1, Math.max(0, opts.volume != null ? opts.volume : 1));
+      a.playbackRate = opts.rate || 1;
+      const p = a.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
+
+  function scheduleBeats(count, totalMs, cb) {
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => cb(i), Math.round(i * totalMs / count));
+    }
+  }
+
+  /* ---------- Effets visuels ---------- */
+  const fxFlashEl = document.getElementById('fx-flash');
+  const fxGyroEl  = document.getElementById('fx-gyro');
+  const fxFireEl  = document.getElementById('fx-fireworks');
+  const screenEl  = document.querySelector('.screen');
+  const cdEl      = document.querySelector('.cd');
+
+  function restartAnim(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function flashFx(opacity, dur, color) {
+    fxFlashEl.style.setProperty('--fx-color', color || 'rgba(240,200,102,' + opacity + ')');
+    fxFlashEl.style.setProperty('--fx-dur', dur + 's');
+    restartAnim(fxFlashEl, 'go');
+  }
+
+  function gyroFx(turns, dur) {
+    fxGyroEl.style.setProperty('--fx-gyro-turns', (turns * 360) + 'deg');
+    fxGyroEl.style.setProperty('--fx-dur', dur + 's');
+    restartAnim(fxGyroEl, 'go');
+  }
+
+  function shakeFx(amp, dur) {
+    screenEl.style.setProperty('--fx-shake-amp', (amp * 6) + 'px');
+    screenEl.style.setProperty('--fx-shake-dur', dur + 's');
+    restartAnim(screenEl, 'fx-shake');
+  }
+
+  function pulseFx(scale, dur) {
+    cdEl.style.setProperty('--pulse-scale', scale);
+    cdEl.style.setProperty('--fx-dur', dur + 's');
+    restartAnim(cdEl, 'fx-pulse');
+  }
+
+  const fxColorEl = document.getElementById('fx-colorcycle');
+  const CC_PALETTE = ['#2d6cff', '#e8398f', '#f4d13a', '#ff8a2b']; // bleu, rose, jaune, orange
+  function colorPulse(hex, dur) {
+    fxColorEl.style.setProperty('--cc-color', hex);
+    fxColorEl.style.setProperty('--fx-dur', dur + 's');
+    restartAnim(fxColorEl, 'go');
+  }
+  function colorCycle(durEach, loops) {
+    const steps = loops * CC_PALETTE.length;
+    for (let k = 0; k < steps; k++) {
+      setTimeout(() => colorPulse(CC_PALETTE[k % CC_PALETTE.length], durEach), k * durEach * 1000);
+    }
+  }
+
+  const FW_COLORS = ['#0CC0DF', '#F0C866', '#FFFFFF', '#D4A843'];
+  function spawnBurst(x, y, scale) {
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'fw-particle';
+      const angle = (i / n) * 2 * Math.PI + Math.random() * 0.3;
+      const dist = (40 + Math.random() * 50) * scale;
+      dot.style.setProperty('--fw-x', Math.cos(angle) * dist + 'px');
+      dot.style.setProperty('--fw-y', Math.sin(angle) * dist + 'px');
+      dot.style.left = x + '%';
+      dot.style.top = y + '%';
+      dot.style.background = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+      fxFireEl.appendChild(dot);
+      setTimeout(() => dot.remove(), 800);
+    }
+  }
+  function spawnFireworks(count, small) {
+    for (let b = 0; b < count; b++) {
+      setTimeout(() => {
+        const x = 15 + Math.random() * 70;
+        const y = 15 + Math.random() * 55;
+        spawnBurst(x, y, small ? .5 : 1);
+      }, b * 110);
+    }
+  }
+
+  /* ---------- Paliers du crescendo (sur le temps restant, en secondes) ---------- */
+  function fxPulseFlash(scale, flashOp, dur, color, sndVol, sndRate) {
+    pulseFx(scale, dur);
+    flashFx(flashOp, dur, color);
+    playSound(sndBip, { volume: sndVol, rate: sndRate });
+  }
+
+  function fxGyroAlert(turns, durSec, shakeAmp, sndVol, sndRateBase, ccLoops) {
+    gyroFx(turns, durSec);
+    shakeFx(shakeAmp, Math.min(durSec, .6));
+    colorCycle(.16, ccLoops);
+    scheduleBeats(turns, durSec * 1000, (i) => playSound(sndAlert, { volume: sndVol, rate: sndRateBase + i * 0.03 }));
+  }
+
+  const MILESTONES = [
+    { rem: TOTAL, fire: () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .45, 1) },
+    { rem: 7200,  fire: () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .60, 1.05) },
+    { rem: 3600,  fire: () => {
+        fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .55, 1);
+        shakeFx(1, .4);
+        colorCycle(.16, 1);
+        setTimeout(() => playSound(sndAlert, { volume: .7, rate: 1 }), 250);
+      } },
+    { rem: 1800,  fire: () => fxGyroAlert(3, 2.4, 1.3, .70, 1,    1) },
+    { rem: 900,   fire: () => fxGyroAlert(4, 2.0, 1.5, .85, 1.08, 2) },
+    { rem: 300,   fire: () => fxGyroAlert(5, 1.7, 1.7, 1.0, 1.16, 2) },
+  ];
+
+  let firedSet = new Set();
+  let lastActive = false;
+  let firstRun = true;
+
+  function seedFired(rem) {
+    MILESTONES.forEach(m => { if (rem <= m.rem) firedSet.add(m.rem); });
+    for (let s = 10; s >= 0; s--) { if (rem <= s) firedSet.add('sec-' + s); }
+  }
+
+  function checkMilestones(rem) {
+    MILESTONES.forEach(m => {
+      if (rem <= m.rem && !firedSet.has(m.rem)) {
+        firedSet.add(m.rem);
+        m.fire();
+      }
+    });
+  }
+
+  function checkFinalCountdown(rem) {
+    if (rem > 10 || rem < 0) return;
+    const key = 'sec-' + rem;
+    if (firedSet.has(key)) return;
+    firedSet.add(key);
+    if (rem === 0) {
+      spawnFireworks(9, false);
+      flashFx(1, 1.1, 'rgba(255,255,255,.95)');
+      shakeFx(2, .8);
+      pulseFx(1.4, .6);
+      colorCycle(.12, 3);
+      playSound(sndFinal, { volume: 1, rate: 1 });
+    } else {
+      const t = (10 - rem) / 10;
+      spawnFireworks(1 + Math.round(t * 2), true);
+      flashFx(.4 + t * .4, .35, 'rgba(255,255,255,.8)');
+      pulseFx(1.1 + t * .25, .4);
+      playSound(sndBip, { volume: .6 + t * .4, rate: 1 + t * .6 });
+    }
+  }
 
   function tick() {
     const now = new Date();
     const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
     document.getElementById('clock').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
 
-    const active = h < END; // PREVIEW -- remettre en prod: now.getDay()===4 && h>=START && h<END
     const secEnd = END * 3600;
     const secOfDay = h*3600 + m*60 + s;
+    const active = secOfDay <= secEnd; // PREVIEW -- remettre en prod: now.getDay()===4 && h>=START && secOfDay<=secEnd
+    // <= (et non <) pour garder l'écran "en cours" une seconde de plus : le temps que le palier final (0) se joue avant de basculer sur l'écran fermé.
 
     if (active) {
       sOn.style.display  = 'flex';
@@ -273,9 +508,20 @@
       document.getElementById('cd-m').textContent = pad((rem % 3600) / 60);
       document.getElementById('cd-s').textContent = pad(rem % 60);
       document.getElementById('prog').style.width = Math.min(100, ((TOTAL - rem) / TOTAL) * 100) + '%';
+
+      if (!lastActive) { firedSet.clear(); }
+      lastActive = true;
+      if (firstRun) {
+        seedFired(rem);
+        firstRun = false;
+      } else {
+        checkMilestones(rem);
+        checkFinalCountdown(rem);
+      }
     } else {
       sOn.style.display  = 'none';
       sOff.style.display = 'flex';
+      lastActive = false;
     }
   }
 
