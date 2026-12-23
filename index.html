@@ -176,6 +176,11 @@
     0%,100% { opacity:.5; }
     50%     { opacity:.07; }
   }
+  .bonus-badge {
+    margin-top:2px; font-size:clamp(11px,1.1vw,16px); font-weight:700;
+    letter-spacing:.08em; text-transform:uppercase; color:#5ea0ff;
+    text-shadow:0 0 10px rgba(45,108,255,.7);
+  }
   .prog-wrap { width:clamp(260px,62vw,820px); margin:clamp(2px,.6vh,8px) 0; }
   .prog-track { height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; }
   .prog-fill {
@@ -286,6 +291,7 @@
     <div class="live-badge">Happy Hour en cours</div>
     <div class="hh-title">Happy Hour</div>
     <div class="sub">Temps restant</div>
+    <div class="bonus-badge" id="bonus-badge" style="display:none;"></div>
     <div class="cd">
       <div class="cd-block"><span class="cd-num" id="cd-h">03</span><span class="cd-unit">Heures</span></div>
       <div class="cd-sep">:</div>
@@ -343,6 +349,38 @@
   const pad = n => String(Math.floor(n)).padStart(2, '0');
   const sOn  = document.getElementById('s-on');
   const sOff = document.getElementById('s-off');
+
+  /* ---------- Bonus temps (avis 5★ / story Insta), ajoutés par le staff via l'extension ---------- */
+  const SUPABASE_URL = 'https://gxzqylwemtlzkkbvxzvs.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_u-15CTW3UvpQfgDxpAOrPg_zBPmf-2_';
+  let bonusSeconds = 0;
+  const bonusBadge = document.getElementById('bonus-badge');
+
+  async function refreshBonus() {
+    if (demoMode) return;
+    try {
+      const now = new Date();
+      const startOfHH = new Date(now.getFullYear(), now.getMonth(), now.getDate(), START, 0, 0);
+      const url = SUPABASE_URL + '/rest/v1/bonus_events?select=seconds&created_at=gte.' + encodeURIComponent(startOfHH.toISOString());
+      const res = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } });
+      if (!res.ok) return;
+      const rows = await res.json();
+      const total = rows.reduce((sum, r) => sum + (r.seconds || 0), 0);
+      if (total > bonusSeconds) {
+        spawnFireworks(4, true);
+        flashFx(.5, .6, 'rgba(45,108,255,.85)');
+        pulseFx(1.25, .6);
+        playSound(sndFinal, { volume: .8, rate: 1.15 });
+      }
+      bonusSeconds = total;
+      if (bonusSeconds > 0) {
+        bonusBadge.textContent = '🎉 +' + Math.round(bonusSeconds / 60) + ' min offertes par la communauté';
+        bonusBadge.style.display = 'block';
+      } else {
+        bonusBadge.style.display = 'none';
+      }
+    } catch (e) { /* hors-ligne : on garde le dernier bonus connu, pas de régression du chrono */ }
+  }
 
   /* ---------- Sons (fail-silent si le navigateur bloque la lecture auto) ---------- */
   const sndBip   = new Audio('audio/bip.wav');
@@ -516,7 +554,9 @@
     const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
     document.getElementById('clock').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
 
-    const secEnd = END * 3600;
+    // bonusSeconds (alimenté par refreshBonus()) prolonge réellement la fermeture du happy hour.
+    const secEnd = END * 3600 + bonusSeconds;
+    const totalWithBonus = TOTAL + bonusSeconds;
     const secOfDay = h*3600 + m*60 + s;
     const active = demoMode || secOfDay <= secEnd; // PREVIEW -- remettre en prod: now.getDay()===4 && h>=START && secOfDay<=secEnd
     // <= (et non <) pour garder l'écran "en cours" une seconde de plus : le temps que le palier final (0) se joue avant de basculer sur l'écran fermé.
@@ -529,7 +569,7 @@
       document.getElementById('cd-h').textContent = pad(rem / 3600);
       document.getElementById('cd-m').textContent = pad((rem % 3600) / 60);
       document.getElementById('cd-s').textContent = pad(rem % 60);
-      document.getElementById('prog').style.width = Math.min(100, ((TOTAL - rem) / TOTAL) * 100) + '%';
+      document.getElementById('prog').style.width = Math.max(0, Math.min(100, ((totalWithBonus - rem) / totalWithBonus) * 100)) + '%';
 
       if (!demoMode) {
         if (!lastActive) { firedSet.clear(); }
@@ -549,6 +589,8 @@
     }
   }
 
+  refreshBonus();
+  setInterval(refreshBonus, 15000);
   tick();
   setInterval(tick, 1000);
 

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Arena18 - Bonus Happy Hour",
+  "version": "1.0",
+  "description": "Ajoute du temps au compte à rebours Happy Hour de l'Arena18 (avis 5 étoiles, story Instagram, abonnement) et alerte le staff quand une page surveillée détecte une nouvelle entrée.",
+  "permissions": ["notifications", "storage"],
+  "host_permissions": [
+    "https://www.google.com/*",
+    "https://www.instagram.com/*",
+    "https://gxzqylwemtlzkkbvxzvs.supabase.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.google.com/maps/*", "https://www.google.com/search*"],
+      "js": ["content-google.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["content-instagram.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Arena18 - Bonus Happy Hour",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}
