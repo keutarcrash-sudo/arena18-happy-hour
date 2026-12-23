@@ -401,10 +401,10 @@
   }
 
   /* ---------- Paliers du crescendo (sur le temps restant, en secondes) ---------- */
-  function fxPulseFlash(scale, flashOp, dur, color, sndVol, sndRate) {
+  function fxPulseFlash(scale, flashOp, dur, color, sndVol, sndRate, snd) {
     pulseFx(scale, dur);
     flashFx(flashOp, dur, color);
-    playSound(sndBip, { volume: sndVol, rate: sndRate });
+    playSound(snd || sndBip, { volume: sndVol, rate: sndRate });
   }
 
   function fxBigAlert(fwCount, flashOp, shakeAmp, pulseScale, ccLoops, beats, sndVol, sndRateBase) {
@@ -417,13 +417,12 @@
   }
 
   const MILESTONES = [
-    { rem: TOTAL, fire: () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .45, 1) },
-    { rem: 7200,  fire: () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .60, 1.05) },
+    { rem: TOTAL, fire: () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .55, 1, sndFinal) },
+    { rem: 7200,  fire: () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .65, 1, sndFinal) },
     { rem: 3600,  fire: () => {
-        fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .55, 1);
+        fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .75, 1, sndFinal);
         shakeFx(1, .4);
         colorCycle(.16, 1);
-        setTimeout(() => playSound(sndAlert, { volume: .7, rate: 1 }), 250);
       } },
     { rem: 1800,  fire: () => fxBigAlert(3, .55, 1.4, 1.3, 2, 3, .75, 1) },
     { rem: 900,   fire: () => fxBigAlert(5, .65, 1.6, 1.35, 2, 4, .9, 1.08) },
@@ -517,9 +516,9 @@
   /* ---------- Panneau de démo (jamais actif sur la vraie TV : seulement avec ?demo=1 dans l'URL) ---------- */
   if (demoMode) {
     const demoButtons = [
-      ['Début (3h)',        () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .45, 1)],
-      ['2h restantes',      () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .60, 1.05)],
-      ['1h (dernière h.)',  () => { fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .55, 1); shakeFx(1, .4); colorCycle(.16, 1); setTimeout(() => playSound(sndAlert, { volume: .7, rate: 1 }), 250); }],
+      ['Début (3h)',        () => fxPulseFlash(1.10, .28, .5, 'rgba(240,200,102,.85)', .55, 1, sndFinal)],
+      ['2h restantes',      () => fxPulseFlash(1.16, .40, .6, 'rgba(240,200,102,.9)',  .65, 1, sndFinal)],
+      ['1h (dernière h.)',  () => { fxPulseFlash(1.20, .50, .7, 'rgba(240,200,102,.95)', .75, 1, sndFinal); shakeFx(1, .4); colorCycle(.16, 1); }],
       ['30 min restantes',  () => fxBigAlert(3, .55, 1.4, 1.3, 2, 3, .75, 1)],
       ['15 min restantes',  () => fxBigAlert(5, .65, 1.6, 1.35, 2, 4, .9, 1.08)],
       ['5 min restantes',   () => fxBigAlert(7, .75, 1.8, 1.4, 3, 5, 1.0, 1.16)],
