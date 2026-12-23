@@ -109,9 +109,8 @@
     100% { opacity:0; }
   }
   #fx-beer {
-    position:absolute; right:3%; bottom:4%; z-index:8; pointer-events:none;
-    width:clamp(90px,9vw,150px); height:clamp(130px,13vw,220px);
-    opacity:0;
+    position:absolute; inset:0; z-index:3; pointer-events:none;
+    overflow:hidden; opacity:0;
   }
   #fx-beer.go { animation: beerFade var(--fx-dur,2.6s) ease-in-out forwards; }
   @keyframes beerFade {
@@ -120,18 +119,10 @@
     88%  { opacity:1; }
     100% { opacity:0; }
   }
-  .beer-glass {
-    position:absolute; inset:0;
-    border:3px solid rgba(255,255,255,.55); border-top:none;
-    border-radius:0 0 14px 14px;
-    clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
-    overflow:hidden;
-    background:rgba(255,255,255,.04);
-    box-shadow: inset 0 0 14px rgba(255,255,255,.08);
-  }
   .beer-liquid {
     position:absolute; left:0; right:0; bottom:0; height:0%;
-    background: linear-gradient(180deg, #F0C866 0%, #D4942A 100%);
+    background: linear-gradient(180deg, rgba(240,200,102,.82) 0%, rgba(170,100,16,.92) 100%);
+    mix-blend-mode:multiply;
   }
   .beer-liquid.go { animation: beerFill var(--fx-dur,2.6s) ease-out forwards; }
   @keyframes beerFill {
@@ -142,16 +133,16 @@
   .beer-foam {
     position:absolute; left:0; right:0; bottom:var(--beer-level,75%); height:0; opacity:0;
     background:
-      radial-gradient(circle, #fff 60%, transparent 62%) 0 0/10px 10px,
-      radial-gradient(circle, #fff 60%, transparent 62%) 5px 4px/8px 8px,
+      radial-gradient(circle, #fff 55%, transparent 58%) 0 2px/22px 16px,
+      radial-gradient(circle, #fff 55%, transparent 58%) 11px 9px/20px 14px,
       #fdfdfa;
-    border-radius:6px 6px 2px 2px;
+    box-shadow: 0 0 30px rgba(255,255,255,.55);
   }
   .beer-foam.go { animation: beerFoam var(--fx-dur,2.6s) ease-out forwards; }
   @keyframes beerFoam {
     0%, 70% { height:0; opacity:0; }
-    85%     { height:16px; opacity:1; }
-    100%    { height:14px; opacity:1; }
+    85%     { height:26px; opacity:1; }
+    100%    { height:20px; opacity:.9; }
   }
   #fx-fireworks { position:absolute; inset:0; z-index:25; pointer-events:none; overflow:hidden; }
   .fw-particle {
@@ -296,10 +287,8 @@
   <div class="bubbles" id="bubbles"></div>
   <div id="fx-colorcycle"></div>
   <div id="fx-beer">
-    <div class="beer-glass">
-      <div class="beer-liquid"></div>
-      <div class="beer-foam"></div>
-    </div>
+    <div class="beer-liquid"></div>
+    <div class="beer-foam"></div>
   </div>
 
   <div class="content" id="s-on" style="display:none;">
